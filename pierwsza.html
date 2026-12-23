@@ -784,7 +784,7 @@ footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#f4ede
 .status.ok{color:#176b2d}
 .status.zle{color:#a11}
 #caps{color:#a11;font-weight:600}
-.przewin{overflow:auto;flex:1;overscroll-behavior:contain;padding:18px 16px;scroll-padding:16px;
+.przewin{position:relative;z-index:0;isolation:isolate;overflow:auto;flex:1;overscroll-behavior:contain;padding:18px 16px;scroll-padding:16px;
   background:radial-gradient(circle at 50% 35%,#d8cfc2 0%,#c7bba9 100%);display:flex}
 .arkusz{position:relative;z-index:1;margin:auto;padding:12px 20px 12px 14px;
   background-color:#84a1ba;background-image:var(--ziarno);
@@ -797,7 +797,7 @@ table.krzyzowka col.pas-lewy{width:calc(var(--bok) + var(--pas-w))}
 table.krzyzowka col:not(.pas-lewy){width:var(--bok)}
 table.krzyzowka tr:first-child td{height:calc(var(--bok) + var(--pas-h))}
 table.krzyzowka td{height:var(--bok);width:auto;padding:0;box-sizing:border-box;position:relative;vertical-align:top}
-table.krzyzowka td.l{background-color:#f3ece0;background-image:var(--ziarno);border:1px solid #302821;z-index:1}
+table.krzyzowka td.l{background-color:#f3ece0;background-image:var(--ziarno);border:1px solid #302821}
 table.krzyzowka td.okr{background:transparent;color:#110e0b;cursor:pointer;
   border:1px solid #302821;box-shadow:none;z-index:3;overflow:visible}
 table.krzyzowka td.dziura{background-color:#26211d;
@@ -826,7 +826,7 @@ input.kratka::selection{background:transparent}
 table.krzyzowka td.l.wybrane{background-color:#f6e8be}
 table.krzyzowka td.okr.wybrane{z-index:4}
 table.krzyzowka td.okr.wybrane .okr-karta{background:#ead0b8;border-color:#263782;box-shadow:0 0 0 1px #263782,2px 2px 0 rgba(22,16,11,.26)}
-table.krzyzowka td.l.aktywna{background-color:#f7df99;z-index:2}
+table.krzyzowka td.l.aktywna{background-color:#f7df99}
 table.krzyzowka td.blad{background-color:#f2cd8c;box-shadow:inset 0 -4px #b35a00}
 table.krzyzowka[data-tryb="litery"] td.blad{background-color:#f3c4be;box-shadow:inset 0 -4px #b32626}
 table.krzyzowka td.obszar{outline:2px dashed #8c2a12;outline-offset:-4px}
@@ -852,8 +852,7 @@ table.krzyzowka td.obszar{outline:2px dashed #8c2a12;outline-offset:-4px}
 .niski footer{max-height:55dvh;overflow:auto}
 .niski header:has(#postep:not([hidden])){display:none}
 #final,#iskry{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-#final{display:grid;place-items:center;z-index:20}
-body:has(#final:not([hidden]):is([data-efekt="fala"],[data-efekt="wybuch"])) td.l{z-index:6}
+#final{position:fixed;display:grid;place-items:center;z-index:9999}
 body:has(#final:not([hidden]):is([data-efekt="fala"],[data-efekt="wybuch"])) .pismo{overflow:visible;z-index:6}
 #iskry i{position:absolute;top:0;width:8px;height:15px;border-radius:2px}
 #final[data-efekt="fajerwerki"]{background:#181e3088}
