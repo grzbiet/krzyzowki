@@ -786,7 +786,7 @@ footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#f4ede
 #caps{color:#a11;font-weight:600}
 .przewin{overflow:auto;flex:1;overscroll-behavior:contain;padding:18px 16px;scroll-padding:16px;
   background:radial-gradient(circle at 50% 35%,#d8cfc2 0%,#c7bba9 100%);display:flex}
-.arkusz{position:relative;margin:auto;padding:12px 20px 12px 14px;
+.arkusz{position:relative;z-index:1;margin:auto;padding:12px 20px 12px 14px;
   background-color:#84a1ba;background-image:var(--ziarno);
   border-radius:2px;box-shadow:0 8px 28px rgba(38,27,16,.28),0 1px 4px rgba(38,27,16,.22)}
 .margines{position:absolute;top:16px;right:4px;writing-mode:vertical-rl;font:700 8px/1 'Arial Narrow','DejaVu Sans Condensed',sans-serif;
@@ -852,9 +852,9 @@ table.krzyzowka td.obszar{outline:2px dashed #8c2a12;outline-offset:-4px}
 .niski footer{max-height:55dvh;overflow:auto}
 .niski header:has(#postep:not([hidden])){display:none}
 #final,#iskry{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-#final{display:grid;place-items:center;z-index:5}
-body:has(#final:not([hidden])) td.l{z-index:6}
-body:has(#final:not([hidden])) .pismo{overflow:visible;z-index:6}
+#final{display:grid;place-items:center;z-index:20}
+body:has(#final:not([hidden]):is([data-efekt="fala"],[data-efekt="wybuch"])) td.l{z-index:6}
+body:has(#final:not([hidden]):is([data-efekt="fala"],[data-efekt="wybuch"])) .pismo{overflow:visible;z-index:6}
 #iskry i{position:absolute;top:0;width:8px;height:15px;border-radius:2px}
 #final[data-efekt="fajerwerki"]{background:#181e3088}
 #final[data-efekt="fajerwerki"] i{height:8px;border-radius:50%;box-shadow:0 0 8px #fff9cf}
