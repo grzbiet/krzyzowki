@@ -34,7 +34,8 @@ table.rozw td.okr{background:#e8e8e8;font-size:9px;font-weight:400;color:#333;te
 <p>Hasło zaczyna się w kratce za strzałką: ▼ w dół, ▶ w prawo, → w prawo, ↓ w dół, ↘ — to samo hasło
 poziomo i pionowo. Kratki pasa bez strzałki są częścią określenia obok (górny pas: po lewej, lewy pas: u góry);
 narożnik należy do określenia 1. Hasła piszemy pełnym polskim alfabetem (ą ≠ a, ł ≠ l).
-</p><p>Na komputerze <b>mała litera</b> przesuwa w prawo, <b>duża</b> (Shift albo CapsLock) w dół.
+</p><p><b>Duża litera</b> przesuwa w dół. <b>Mała litera</b> przesuwa w prawo, chyba że na ekranie dotykowym
+wybierzesz pionowe określenie lub przełączysz kierunek na pionowy ponownym dotknięciem kratki.
 Tab wybiera następną pustą kratkę.</p></dialog>
 <div class="przewin" id="tresc" hidden></div>
 <div id="brak" class="brak"></div>
@@ -143,6 +144,7 @@ function brak(tekst) { document.getElementById('brak').textContent = tekst; }
   }
   const hasla = new Map(kratki.map(k => [k, {}]));
   let dotyk = matchMedia('(pointer: coarse)').matches, pion = false, aktywna = null;
+  let pionDotykiem = false;
   for (const nr of tabela.querySelectorAll('.nr')) {
     const td = nr.parentElement, i = +nr.textContent - 1;
     const tekst = document.createElement('span');
@@ -168,6 +170,7 @@ function brak(tekst) { document.getElementById('brak').textContent = tekst; }
     td.onclick = () => {
       const start = pozycja.get(warianty[0][0].join(','));
       pion = warianty[0][0][0] !== warianty[0].at(-1)[0];
+      pionDotykiem = dotyk && pion;
       ide(start);
     };
   }
@@ -198,7 +201,9 @@ function brak(tekst) { document.getElementById('brak').textContent = tekst; }
   tabela.addEventListener('click', e => {
     if (!e.target.matches('.kratka')) return;
     if (powtorzenie) pion = !pion;
+    else if (dotyk) pion = false;
     podswietl(e.target);
+    pionDotykiem = dotyk && powtorzenie && pion;
     e.target.select();
   });
   for (const k of kratki) {
@@ -209,7 +214,7 @@ function brak(tekst) { document.getElementById('brak').textContent = tekst; }
   function wpisz(k, tekst) {
     const znak = tekst.charAt(tekst.length - 1);
     if (!/\p{L}/u.test(znak)) { k.value = ''; aktualizuj(); return; }
-    if (!dotyk) pion = znak !== znak.toLowerCase();
+    pion = znak !== znak.toLowerCase() || (dotyk && pionDotykiem);
     k.value = znak.toUpperCase();
     aktualizuj();
     const nast = pion ? sasiad(k, 1, 0) : sasiad(k, 0, 1);
