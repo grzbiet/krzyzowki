@@ -33,7 +33,7 @@ table.rozw td.okr{background:#e8e8e8;font-size:9px;font-weight:400;color:#333;te
 <p>Dotknij kratki, a potem dotknij jej ponownie, żeby zmienić kierunek. Możesz też wybrać określenie na planszy.</p>
 <p>Hasło zaczyna się w kratce za strzałką: trójkąt u dołu kieruje w dół, z prawej — w prawo; dwie strzałki
 oznaczają to samo hasło poziomo i pionowo. Kratki pasa bez strzałki są częścią określenia obok (górny pas: po lewej,
-lewy pas: u góry); narożnik należy do określenia 1. Hasła piszemy pełnym polskim alfabetem (ą ≠ a, ł ≠ l).
+lewy pas: u góry); narożnik należy do pierwszego określenia. Hasła piszemy pełnym polskim alfabetem (ą ≠ a, ł ≠ l).
 </p><p><b>Duża litera</b> przesuwa w dół. <b>Mała litera</b> przesuwa w prawo, chyba że na ekranie dotykowym
 wybierzesz pionowe określenie lub przełączysz kierunek na pionowy ponownym dotknięciem kratki.
 Tab wybiera następną pustą kratkę.</p>
@@ -327,10 +327,41 @@ function brak(tekst) { document.getElementById('brak').textContent = tekst; }
   }
   const kolumny = Array.from(tabela.rows[0].cells).reduce((n, td) => n + td.colSpan, 0);
   tabela.style.setProperty('--kolumny', kolumny);
+  const colgroup = document.createElement('colgroup');
+  for (let c = 0; c < kolumny; c++) {
+    const col = document.createElement('col');
+    if (c === 0) col.className = 'pas-lewy';
+    colgroup.append(col);
+  }
+  tabela.prepend(colgroup);
   const [rog, pierwszy] = tabela.rows[0].cells;
   if (pierwszy && rog.querySelector('.nr').textContent === pierwszy.querySelector('.nr').textContent) {
     pierwszy.colSpan += rog.colSpan;
     rog.remove();
+  }
+  const liczbaWierszy = tabela.rows.length;
+  const mapa = Array.from({length: liczbaWierszy}, () => Array(kolumny).fill(null));
+  for (let r = 0; r < liczbaWierszy; r++) {
+    let c = 0;
+    for (const td of tabela.rows[r].cells) {
+      while (mapa[r][c]) c++;
+      const rs = td.rowSpan, cs = td.colSpan;
+      td._rc = [r, c, rs, cs];
+      for (let dr = 0; dr < rs; dr++) for (let dc = 0; dc < cs; dc++) mapa[r + dr][c + dc] = td;
+      c += cs;
+    }
+  }
+  const czyWolne = komorki => komorki.length > 0 && komorki.every(n => !n.classList.contains('okr') || n.classList.contains('dziura'));
+  for (const td of tabela.querySelectorAll('td.okr:not(.dziura)')) {
+    const [r, c, rs, cs] = td._rc;
+    const gora = r > 0 ? mapa[r - 1].slice(c, c + cs) : [];
+    const dol = r + rs < liczbaWierszy ? mapa[r + rs].slice(c, c + cs) : [];
+    const lewo = c > 0 ? Array.from({length: rs}, (_, dr) => mapa[r + dr][c - 1]) : [];
+    const prawo = c + cs < kolumny ? Array.from({length: rs}, (_, dr) => mapa[r + dr][c + cs]) : [];
+    td.style.setProperty('--ot', czyWolne(gora) ? 'calc(-1 * var(--wystep))' : '0px');
+    td.style.setProperty('--ob', czyWolne(dol) ? 'calc(-1 * var(--wystep))' : '0px');
+    td.style.setProperty('--ol', czyWolne(lewo) ? 'calc(-1 * var(--wystep))' : '0px');
+    td.style.setProperty('--or', czyWolne(prawo) ? 'calc(-1 * var(--wystep))' : '0px');
   }
   const hasla = new Map(kratki.map(k => [k, {}]));
   let dotyk = matchMedia('(pointer: coarse)').matches, pion = false, aktywna = null;
@@ -344,15 +375,27 @@ function brak(tekst) { document.getElementById('brak').textContent = tekst; }
     const okrTlo = document.createElement('span');
     okrTlo.className = 'okr-tlo';
     okrTlo.append(tekst);
-    td.append(okrTlo);
+    const okrKarta = document.createElement('div');
+    okrKarta.className = 'okr-karta';
+    okrKarta.append(okrTlo);
+    const strzalkiTd = Array.from(td.querySelectorAll('.arr'));
+    for (const arr of strzalkiTd) okrKarta.append(arr);
+    td.append(okrKarta);
     td.title = tekst.textContent;
     const warianty = [dane.slowa[i], dane.dodatkowe[i]].filter(Boolean);
-    // W scalonym polu strzałka wskazuje pierwszą literę, nie środek pola.
-    if (td.parentElement.rowIndex === 0) {
-      const start = Array.from(td.parentElement.cells).slice(0, td.cellIndex).reduce((n, x) => n + x.colSpan, 0);
-      td.querySelector('.arr').style.left = (warianty[0][0][1] - start + .5) * 100 / td.colSpan + '%';
-    } else if (td.rowSpan > 1) {
-      td.querySelector('.arr').style.top = 50 / td.rowSpan + '%';
+    const [r, c] = td._rc;
+    const pionowy = warianty.find(wsp => wsp[0][0] !== wsp.at(-1)[0]) || warianty[0];
+    const poziomy = warianty.find(wsp => wsp[0][0] === wsp.at(-1)[0]) || warianty[0];
+    for (const arr of strzalkiTd) {
+      if (arr.classList.contains('a-bot') || arr.classList.contains('a-br')) {
+        const tc = pionowy[0][1];
+        arr.style.left = c === 0
+          ? `calc(var(--pas-w) + ${tc + 0.5} * var(--bok) - var(--ol, 0px))`
+          : `calc(${tc - c + 0.5} * var(--bok) - var(--ol, 0px))`;
+      } else if (arr.classList.contains('a-right')) {
+        const tr = poziomy[0][0];
+        arr.style.top = `calc(${tr - r + 0.5} * var(--bok) - var(--ot, 0px))`;
+      }
     }
     for (const wsp of warianty) {
       const pola = wsp.map(rc => pozycja.get(rc.join(',')));
@@ -469,16 +512,51 @@ function brak(tekst) { document.getElementById('brak').textContent = tekst; }
   }
   document.getElementById('mniej').onclick = () => skaluj(-10);
   document.getElementById('wiecej').onclick = () => skaluj(10);
+  let ostatniMaly = null;
+  function dopasujTeksty() {
+    const maly = matchMedia('(max-width:760px),(max-height:500px)').matches;
+    ostatniMaly = maly;
+    const maks = maly ? 12.5 : 14;
+    const min = maks - 3.5;
+    for (const okrTlo of tabela.querySelectorAll('.okr-tlo')) {
+      const tekst = okrTlo.firstElementChild;
+      const h = okrTlo.clientHeight, w = okrTlo.clientWidth;
+      if (!h || !w) continue;
+      tekst.style.display = 'block';
+      tekst.style.webkitLineClamp = 'unset';
+      tekst.style.webkitBoxOrient = '';
+      let fit = false;
+      for (let roz = maks; roz >= min; roz -= 0.5) {
+        tekst.style.fontSize = roz + 'px';
+        if (tekst.scrollHeight <= h && tekst.scrollWidth <= w + 1) {
+          fit = true;
+          break;
+        }
+      }
+      if (!fit) {
+        tekst.style.fontSize = min + 'px';
+        tekst.style.display = '-webkit-box';
+        tekst.style.webkitBoxOrient = 'vertical';
+        tekst.style.webkitLineClamp = String(Math.max(2, Math.floor(h / (min * 1.16))));
+      }
+    }
+  }
+  dopasujTeksty();
   function dopasuj() {
     const v = window.visualViewport;
-    if (!v || v.scale !== 1) return;
-    document.body.style.height = v.height + 'px';
-    document.body.style.top = v.offsetTop + 'px';
-    document.body.classList.toggle('niski', v.height <= 420);
-    if (document.activeElement === aktywna) pokaz();
+    if (v && v.scale === 1) {
+      document.body.style.height = v.height + 'px';
+      document.body.style.top = v.offsetTop + 'px';
+      document.body.classList.toggle('niski', v.height <= 420);
+      if (document.activeElement === aktywna) pokaz();
+    }
+    if (matchMedia('(max-width:760px),(max-height:500px)').matches !== ostatniMaly) dopasujTeksty();
   }
   window.visualViewport?.addEventListener('resize', dopasuj);
   window.visualViewport?.addEventListener('scroll', dopasuj);
+  window.addEventListener('resize', () => {
+    if (matchMedia('(max-width:760px),(max-height:500px)').matches !== ostatniMaly) dopasujTeksty();
+  });
   dopasuj();
   const kontrola = document.getElementById('kontrola');
   const poziom = document.getElementById('poziom');
@@ -672,8 +750,8 @@ function brak(tekst) { document.getElementById('brak').textContent = tekst; }
 body{margin:0;position:fixed;inset:0;height:100dvh;display:flex;flex-direction:column;
   font:15px/1.4 system-ui,sans-serif;color:#231d17;background:#cfc4b5;
   --atrament:#263a94;--atrament-popr:#18235f;--atrament-stary:#3d4d8f;
-  --niebieski:#263782;--bok:86px;
-  --ziarno:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E")}
+  --niebieski:#263782;--bok:90px;--pas-w:16px;--pas-h:12px;--wystep:6px;
+  --ziarno:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E")}
 header,.pasek,#postep{display:flex;align-items:center;gap:12px}
 header,footer{padding:12px clamp(10px,3vw,40px);background:#f4ede1}
 header{border-bottom:1px solid #c8baa7}
@@ -713,29 +791,30 @@ footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#f4ede
   border-radius:2px;box-shadow:0 8px 28px rgba(38,27,16,.28),0 1px 4px rgba(38,27,16,.22)}
 .margines{position:absolute;top:16px;right:4px;writing-mode:vertical-rl;font:700 8px/1 'Arial Narrow','DejaVu Sans Condensed',sans-serif;
   letter-spacing:.18em;color:rgba(24,36,48,.48);user-select:none;pointer-events:none}
-table.krzyzowka{margin:0;width:calc(var(--kolumny) * var(--bok));border-collapse:collapse;table-layout:fixed;
+table.krzyzowka{margin:0;width:calc(var(--kolumny) * var(--bok) + var(--pas-w));border-collapse:collapse;table-layout:fixed;
   background:#f3ece0;box-shadow:0 0 0 1px #1d1814}
+table.krzyzowka col.pas-lewy{width:calc(var(--bok) + var(--pas-w))}
+table.krzyzowka col:not(.pas-lewy){width:var(--bok)}
+table.krzyzowka tr:first-child td{height:calc(var(--bok) + var(--pas-h))}
 table.krzyzowka td{height:var(--bok);width:auto;padding:0;box-sizing:border-box;position:relative;vertical-align:top}
 table.krzyzowka td.l{background-color:#f3ece0;background-image:var(--ziarno);border:1px solid #302821;z-index:1}
-table.krzyzowka td.okr{background-color:#ebd3bf;background-image:var(--ziarno);color:#16120f;cursor:pointer;
-  border:1px solid #1d1814;box-shadow:inset 0 0 0 .8px #1d1814,1px 1px 0 rgba(29,24,20,.16);
-  z-index:3;overflow:visible}
+table.krzyzowka td.okr{background:transparent;color:#110e0b;cursor:pointer;
+  border:1px solid #302821;box-shadow:none;z-index:3;overflow:visible}
 table.krzyzowka td.dziura{background-color:#26211d;
   background-image:repeating-linear-gradient(-45deg,transparent,transparent 4px,rgba(255,248,236,.06) 4px,rgba(255,248,236,.06) 5px);
   border:1px solid #181410;box-shadow:none;cursor:default;z-index:2}
-.okr-tlo{position:absolute;inset:8px 4px 3px;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none}
-.tekst{font:500 10.4px/1.13 'Arial Narrow','Nimbus Sans Narrow','Roboto Condensed','DejaVu Sans Condensed','Helvetica Neue',Arial,sans-serif;
-  font-stretch:condensed;color:#16120f;text-align:center;overflow:hidden;overflow-wrap:break-word;hyphens:auto;
-  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;max-width:100%}
-td[rowspan]:not([rowspan="1"]) .tekst{-webkit-line-clamp:12}
-.nr{position:absolute;top:1px;left:2px;right:auto;font:600 7.5px/1 system-ui,sans-serif;
-  color:rgba(40,30,22,.38);z-index:2;pointer-events:none}
+.okr-karta{position:absolute;top:var(--ot,0px);right:var(--or,0px);bottom:var(--ob,0px);left:var(--ol,0px);
+  background:#f3e2d4;border:1.8px solid #1a1511;box-shadow:2px 2px 0 rgba(22,16,11,.26);box-sizing:border-box}
+.okr-tlo{position:absolute;inset:4px 5px;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none}
+.tekst{font:500 13.5px/1.16 system-ui,-apple-system,'Segoe UI','Liberation Sans','DejaVu Sans',Arial,sans-serif;
+  color:#110e0b;text-align:center;overflow:hidden;overflow-wrap:break-word;hyphens:auto;max-width:100%}
+.nr{display:none}
 .arr{position:absolute;font-size:0;color:transparent;width:0;height:0;line-height:0;pointer-events:none;z-index:5}
 .a-bot,.a-br{top:calc(100% - 1px);bottom:auto;right:auto;left:50%;transform:translateX(-50%);
   border-left:5.5px solid transparent;border-right:5.5px solid transparent;border-top:8px solid #181410}
 .a-right{left:calc(100% - 1px);right:auto;top:50%;transform:translateY(-50%);
   border-top:5.5px solid transparent;border-bottom:5.5px solid transparent;border-left:8px solid #181410}
-.pismo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;
+.pismo{position:absolute;inset:6px 5px 3px;width:calc(100% - 10px);height:calc(100% - 9px);pointer-events:none;z-index:1;
   mix-blend-mode:multiply;color:var(--atrament);overflow:visible}
 .pismo .aktualna.poprawiona{color:var(--atrament-popr)}
 .pismo .stara,.pismo .skreslenie{color:var(--atrament-stary)}
@@ -745,16 +824,16 @@ table.krzyzowka input.kratka{position:relative;z-index:2;width:100%;height:100%;
 table.krzyzowka input.kratka:focus{outline:2.5px solid #263782;outline-offset:-2.5px}
 input.kratka::selection{background:transparent}
 table.krzyzowka td.l.wybrane{background-color:#f6e8be}
-table.krzyzowka td.okr.wybrane{background-color:#dfc0a3;box-shadow:inset 0 0 0 2px #263782,1px 1px 0 rgba(29,24,20,.16)}
+table.krzyzowka td.okr.wybrane{z-index:4}
+table.krzyzowka td.okr.wybrane .okr-karta{background:#ead0b8;border-color:#263782;box-shadow:0 0 0 1px #263782,2px 2px 0 rgba(22,16,11,.26)}
 table.krzyzowka td.l.aktywna{background-color:#f7df99;z-index:2}
 table.krzyzowka td.blad{background-color:#f2cd8c;box-shadow:inset 0 -4px #b35a00}
 table.krzyzowka[data-tryb="litery"] td.blad{background-color:#f3c4be;box-shadow:inset 0 -4px #b32626}
 table.krzyzowka td.obszar{outline:2px dashed #8c2a12;outline-offset:-4px}
 .brak:not(:empty){padding:24px}
 @media(max-width:760px),(max-height:500px){
-  body{--bok:76px}
-  .tekst{font-size:9.8px;line-height:1.12;-webkit-line-clamp:5}
-  .okr-tlo{inset:6px 3px 3px}
+  body{--bok:78px;--pas-w:12px;--pas-h:10px;--wystep:5px}
+  .okr-tlo{inset:3px 4px}
   .arkusz{padding:6px}
   .margines{display:none}
   header,footer{padding:8px;gap:6px}
